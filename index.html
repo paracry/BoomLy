@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>BoomLy — make a bouquet 💐</title>
+  <meta name="description" content="Make a 3D bouquet, write a card, and send it as a surprise link." />
+  <meta name="theme-color" content="#000000" />
+  <!-- Link previews (WhatsApp, Telegram...) read these tags from the HTML itself, so they stay fixed and
+       never reveal what is inside a gift. The image address must be absolute. -->
+  <meta property="og:site_name" content="BoomLy" />
+  <meta property="og:title" content="Make someone a bouquet 💐" />
+  <meta property="og:description" content="3D flowers, a card, and a surprise link." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://paracry.github.io/BoomLy/assets/preview.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Make someone a bouquet 💐" />
+  <meta name="twitter:image" content="https://paracry.github.io/BoomLy/assets/preview.jpg" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23000000'/%3E%3Cg transform='translate(32 32)'%3E%3Cellipse rx='8.5' ry='16' transform='rotate(0) translate(0 -11)' fill='%23f472b6'/%3E%3Cellipse rx='8.5' ry='16' transform='rotate(72) translate(0 -11)' fill='%23fb7185'/%3E%3Cellipse rx='8.5' ry='16' transform='rotate(144) translate(0 -11)' fill='%23f472b6'/%3E%3Cellipse rx='8.5' ry='16' transform='rotate(216) translate(0 -11)' fill='%23fb7185'/%3E%3Cellipse rx='8.5' ry='16' transform='rotate(288) translate(0 -11)' fill='%23f472b6'/%3E%3Ccircle r='5.5' fill='%23fae09e'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <canvas id="scene-canvas" aria-label="Interactive 3D bouquet"></canvas>
+
+  <!-- ============ Top bar (maker) ============ -->
+  <div id="hud-top" class="hud-hidden">
+    <div class="top-group">
+      <button id="btn-photo" type="button" class="btn glass round-btn" title="Save photo" aria-label="Save photo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      </button>
+      <button id="btn-replay" type="button" class="btn glass round-btn" title="Preview the gift opening" aria-label="Preview the gift opening">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+      </button>
+    </div>
+    <div class="top-group">
+      <button id="btn-help" type="button" class="btn glass round-btn" title="How it works" aria-label="How it works">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </button>
+      <button id="btn-shuffle" type="button" class="btn glass round-btn" title="Surprise me" aria-label="Surprise me">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>
+      </button>
+      <button id="btn-send" type="button" class="btn send-btn top-send" aria-label="Send">
+        <span>Send</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="hint-pill" aria-live="polite"></div>
+  <div id="build-status" role="status" aria-live="polite">Loading flowers…</div>
+
+  <!-- ============ Flower + colour pills + bottom bar (maker) ============ -->
+  <div id="main-pills" class="hud-hidden">
+    <div id="flower-pill" class="glass pill-row" aria-label="Flower">
+      <button id="fl-prev" type="button" class="btn pill-arrow" aria-label="Previous flower">&#8249;</button>
+      <span class="pill-label"><span id="fl-icon" class="pill-icon">🪷</span><span id="fl-name" class="pill-text">Lilies</span></span>
+      <button id="fl-next" type="button" class="btn pill-arrow" aria-label="Next flower">&#8250;</button>
+    </div>
+    <div id="color-pill" class="glass pill-row" aria-label="Flower colour">
+      <button id="pal-prev" type="button" class="btn pill-arrow" aria-label="Previous colour">&#8249;</button>
+      <span class="pill-label"><span id="pal-dot" class="pill-dot"></span><span id="pal-name" class="pill-text">Berry</span></span>
+      <button id="pal-next" type="button" class="btn pill-arrow" aria-label="Next colour">&#8250;</button>
+    </div>
+  </div>
+
+  <div id="hud-bottom" class="hud-hidden">
+    <div class="bottom-bar glass">
+      <button id="btn-flower" type="button" class="btn bar-btn">
+        <span id="bar-flower-icon" class="bar-icon">🪷</span>
+        <span class="bar-meta"><span class="bar-label">Flowers</span><span id="bar-flower" class="bar-val">Lilies</span></span>
+      </button>
+      <button id="btn-wrap" type="button" class="btn bar-btn">
+        <span id="bar-wrap-dot" class="bar-swatch"></span>
+        <span class="bar-meta"><span class="bar-label">Wrap</span><span id="bar-wrap" class="bar-val">Charcoal</span></span>
+      </button>
+      <button id="btn-card" type="button" class="btn bar-btn">
+        <span class="bar-icon">💌</span>
+        <span class="bar-meta"><span class="bar-label">Card</span><span id="bar-card" class="bar-val">Classic</span></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============ Receiver ============ -->
+  <div id="trust-line" hidden></div>
+  <div id="recv-bar" class="glass">
+    <button id="btn-replay-recv" type="button" class="btn recv-btn" aria-label="Replay">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+      <span>Replay</span>
+    </button>
+    <button id="btn-photo-recv" type="button" class="btn recv-btn" aria-label="Save photo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span>Photo</span>
+    </button>
+    <a id="btn-send-back" class="btn recv-btn recv-main" href="./">Send one back 💐</a>
+  </div>
+
+  <!-- ============ Sheets ============ -->
+  <div id="sheet-flower" class="sheet-wrap see-through" role="dialog" aria-modal="true" aria-labelledby="t-flower">
+    <div class="sheet">
+      <div class="sheet-grab" aria-hidden="true"><span></span></div>
+      <div class="sheet-head">
+        <button id="mix-back" type="button" class="btn close-btn" aria-label="Back to all flowers" hidden>&#8249;</button>
+        <h2 id="t-flower" class="sheet-title">Flowers</h2>
+        <button type="button" class="btn close-btn" data-close aria-label="Close">✕</button>
+      </div>
+      <div class="sheet-body">
+      <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.6" y2="16.6"/></svg>
+        <input id="flower-search" type="search" placeholder="Search flowers" autocomplete="off" enterkeyhint="search" aria-label="Search flowers" /></label>
+      <button id="btn-mix" type="button" class="btn mix-banner">
+        <span class="mix-icon">✨</span>
+        <span class="mix-text"><b>Make your own</b><span>Mix up to 4 flowers into one bouquet</span></span>
+        <span class="mix-arrow">&#8250;</span>
+      </button>
+      <p id="mix-help" class="sheet-sub" hidden>Pick up to 4 flowers. They're arranged together in one bouquet.</p>
+      <div id="flower-grid" class="grid2"></div>
+      <p id="flower-empty" class="sheet-sub center" hidden>No flowers match.</p>
+      <div id="mix-bar" class="mix-bar" hidden>
+        <span id="mix-count" class="mix-count">0 / 4</span>
+        <button id="mix-make" type="button" class="btn btn-primary" disabled>Arrange bouquet</button>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="sheet-wrap" class="sheet-wrap see-through" role="dialog" aria-modal="true" aria-labelledby="t-wrap">
+    <div class="sheet">
+      <div class="sheet-grab" aria-hidden="true"><span></span></div>
+      <div class="sheet-head"><h2 id="t-wrap" class="sheet-title">Wrap</h2><button type="button" class="btn close-btn" data-close aria-label="Close">✕</button></div>
+      <div class="sheet-body">
+      <p class="section-title">Paper <span id="wrap-name" class="section-val">Charcoal</span></p>
+      <div id="wrap-colors" class="swatch-row" role="radiogroup" aria-label="Wrapping paper"></div>
+      <div class="pill-stack">
+        <div class="pill-line"><span class="pill-caption">Ribbon</span>
+          <div class="pill-row inline"><button id="rib-prev" type="button" class="btn pill-arrow" aria-label="Previous ribbon">&#8249;</button><span class="pill-label"><span id="rib-dot" class="pill-dot"></span><span id="rib-name">Gold</span></span><button id="rib-next" type="button" class="btn pill-arrow" aria-label="Next ribbon">&#8250;</button></div>
+        </div>
+        <div class="pill-line"><span class="pill-caption">Trim</span>
+          <div class="pill-row inline"><button id="line-prev" type="button" class="btn pill-arrow" aria-label="Previous trim">&#8249;</button><span class="pill-label"><span id="line-dot" class="pill-dot"></span><span id="line-name">Gold</span></span><button id="line-next" type="button" class="btn pill-arrow" aria-label="Next trim">&#8250;</button></div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="sheet-card" class="sheet-wrap see-through" role="dialog" aria-modal="true" aria-labelledby="t-card">
+    <div class="sheet">
+      <div class="sheet-grab" aria-hidden="true"><span></span></div>
+      <div class="sheet-head">
+        <h2 id="t-card" class="sheet-title">Card</h2>
+        <label class="switch"><input id="card-on" type="checkbox" checked /><span class="switch-track"></span><span class="switch-text">Add a card</span></label>
+        <button type="button" class="btn close-btn" data-close aria-label="Close">✕</button>
+      </div>
+      <div class="sheet-body">
+      <div id="card-fields">
+        <div class="pill-stack">
+          <div class="pill-line"><span class="pill-caption">Style</span>
+            <div class="pill-row inline"><button id="design-prev" type="button" class="btn pill-arrow" aria-label="Previous card style">&#8249;</button><span class="pill-label"><span id="design-name">Classic</span></span><button id="design-next" type="button" class="btn pill-arrow" aria-label="Next card style">&#8250;</button></div>
+          </div>
+        </div>
+        <p class="section-title">Colour <span id="cc-name" class="section-val">Midnight</span></p>
+        <div id="card-colors" class="swatch-row" role="radiogroup" aria-label="Card colour"></div>
+        <div class="field-row">
+          <label class="field"><span class="field-top">To <span class="field-count" data-count="f-to"></span></span><input id="f-to" type="text" maxlength="24" placeholder="Their name" autocomplete="off" enterkeyhint="next" /></label>
+          <label class="field"><span class="field-top">From <span class="field-count" data-count="f-from"></span></span><input id="f-from" type="text" maxlength="24" placeholder="Your name" autocomplete="off" enterkeyhint="next" /></label>
+        </div>
+        <div class="occasion-row">
+          <label class="field grow"><span class="field-top">Occasion</span><select id="f-occasion"></select></label>
+          <button id="btn-idea" type="button" class="btn btn-secondary small">Another idea</button>
+        </div>
+        <label class="field"><span class="field-top">Message <span class="field-count" data-count="f-msg"></span></span><textarea id="f-msg" maxlength="140" rows="2" placeholder="Write anything you like"></textarea></label>
+        <label class="field"><span class="field-top">Back of the card <span class="field-count" data-count="f-note"></span></span><textarea id="f-note" maxlength="140" rows="2" placeholder="A secret for when they flip it"></textarea>
+          <p class="field-help">Only shows when they turn the card around.</p></label>
+      </div>
+      <button id="btn-card-done" type="button" class="btn btn-primary full">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="sheet-send" class="sheet-wrap" role="dialog" aria-modal="true" aria-labelledby="t-send">
+    <div class="sheet">
+      <div class="sheet-grab" aria-hidden="true"><span></span></div>
+      <div class="sheet-head"><h2 id="t-send" class="sheet-title">Your surprise is ready 🎁</h2><button type="button" class="btn close-btn" data-close aria-label="Close">✕</button></div>
+      <div class="sheet-body">
+      <p class="sheet-sub">They'll see a gift box that opens into this bouquet. The link only says <b>surprise</b> — nothing gives it away.</p>
+      <div id="link-box" class="link-box"></div>
+      <div class="sheet-actions">
+        <button id="btn-copy-link" type="button" class="btn btn-secondary">Copy</button>
+        <button id="btn-share-link" type="button" class="btn btn-primary">Share</button>
+      </div>
+      <div class="sheet-actions"><button id="btn-open-link" type="button" class="btn btn-secondary">Preview as them</button></div>
+      <p class="sheet-note">Anyone with the link can open it. Changing anything later needs a new link.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="photo-sheet" class="sheet-wrap" role="dialog" aria-modal="true" aria-labelledby="photo-title">
+    <div class="sheet">
+      <div class="sheet-grab" aria-hidden="true"><span></span></div>
+      <div class="sheet-head"><h2 id="photo-title" class="sheet-title">Photo ready ✨</h2><button type="button" class="btn close-btn" data-close aria-label="Close">✕</button></div>
+      <div class="sheet-body">
+      <img id="photo-preview" alt="Bouquet photo" />
+      <div class="sheet-actions">
+        <button id="btn-photo-download" type="button" class="btn btn-secondary">Download</button>
+        <button id="btn-photo-share" type="button" class="btn btn-primary">Save / Share</button>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Welcome + tips (first visit only) ============ -->
+  <div id="welcome" class="center-modal" hidden>
+    <div class="welcome-card">
+      <div class="welcome-art" aria-hidden="true"><span>💐</span></div>
+      <h2 id="welcome-title" class="welcome-title"></h2>
+      <p id="welcome-text" class="welcome-text"></p>
+      <ol class="welcome-steps">
+        <li><b>1</b>Pick flowers &amp; wrap</li>
+        <li><b>2</b>Write the card</li>
+        <li><b>3</b>Send the surprise</li>
+      </ol>
+      <button id="btn-tour" type="button" class="btn btn-primary wide-btn">Show me around</button>
+      <button id="btn-skip-welcome" type="button" class="btn welcome-skip">I know my way</button>
+    </div>
+  </div>
+  <div id="coach" hidden role="status" aria-live="polite">
+    <span id="coach-text"></span>
+    <button id="coach-skip" type="button" class="btn coach-x" aria-label="Hide tips">✕</button>
+    <span id="coach-caret" class="coach-caret" aria-hidden="true"></span>
+  </div>
+
+  <div id="toast" class="glass"></div>
+  <div id="shutter-flash" aria-hidden="true"></div>
+
+  <div id="broken">
+    <div class="glass modal-card">
+      <h2 id="broken-title" class="sheet-title center"></h2>
+      <p id="broken-text" class="sheet-sub center"></p>
+      <a id="broken-make" class="btn btn-primary" href="./">Make your own 💐</a>
+    </div>
+  </div>
+
+  <div id="gl-fallback">
+    <div class="glass modal-card">
+      <h2 class="sheet-title center">3D isn't available here</h2>
+      <p class="sheet-sub center">Please open this link in Chrome or Safari (not inside another app's browser) to see the bouquet.</p>
+    </div>
+  </div>
+
+  <!-- Load order matters: shared core -> data -> engine -> app. Flower and card files load on demand. -->
+  <script src="js/config.js"></script>
+  <script src="js/core/math.js"></script>
+  <script src="js/data/palettes.js"></script>
+  <script src="js/data/wraps.js"></script>
+  <script src="js/data/occasions.js"></script>
+  <script src="cards/manifest.js"></script>
+  <script src="flowers/manifest.js"></script>
+  <script src="js/engine/colors.js"></script>
+  <script src="js/engine/points.js"></script>
+  <script src="js/engine/kit.js"></script>
+  <script src="js/engine/bouquet.js"></script>
+  <script src="js/app/state.js"></script>
+  <script src="js/app/share.js"></script>
+  <script src="js/app/photo.js"></script>
+  <script src="js/app/textures.js"></script>
+  <script src="js/app/ui.js"></script>
+  <script src="js/app/meshes.js"></script>
+  <script src="js/engine/stream.js"></script>
+  <script src="js/engine/shaders.js"></script>
+  <script src="js/engine/gl.js"></script>
+  <script src="js/app/loop.js"></script>
+  <script src="js/app/input.js"></script>
+  <script src="js/app/main.js"></script>
+</body>
+</html>
