@@ -9,7 +9,7 @@ let gl = null;
 let useWebGL = false;
 let viewW = window.innerWidth || 390;
 let viewH = window.innerHeight || 844;
-const MAX_DPR = 2.0;      // sharper than this is invisible on phones but costs a lot of drawing
+const MAX_DPR = 3.0;      // sharper than this is invisible on phones but costs a lot of drawing
 let dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
 
 let progSolid = null, progPts = null, progLine = null, progDust = null, progAir = null;
